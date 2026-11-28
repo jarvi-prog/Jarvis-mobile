@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06111f">
+<title>JARVIS Mobile</title>
+<style>
+:root{color-scheme:dark;--cyan:#62e7ff;--blue:#168dff;--muted:#91aabd}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 38%,#10314b 0%,#071726 43%,#030912 100%);font-family:Arial, sans-serif;color:#e8f8ff;display:flex;justify-content:center}
+main{width:min(100%,520px);padding:22px 18px 32px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;letter-spacing:2px}
+.dot{display:inline-block;width:7px;height:7px;background:#54f0b0;border-radius:50%;margin-right:7px;box-shadow:0 0 12px #54f0b0}
+h1{font-size:31px;letter-spacing:8px;margin:30px 0 4px;color:var(--cyan);text-shadow:0 0 18px #168dff;font-weight:500}
+.sub{font-size:10px;letter-spacing:3px;color:var(--muted)}
+.reactor{width:min(72vw,290px);aspect-ratio:1;margin:38px auto 24px;position:relative;display:grid;place-items:center}
+.ring{position:absolute;border:1px solid #42cfff;border-radius:50%;box-shadow:0 0 18px #168dff55,inset 0 0 18px #168dff33}
+.r1{inset:0;border-style:dashed;animation:spin 24s linear infinite}
+.r2{inset:9%;border-width:2px;animation:spin 15s linear infinite reverse}
+.r3{inset:19%;border-color:#1a9dff;box-shadow:0 0 35px #168dff88,inset 0 0 25px #168dff66}
+.core{width:43%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e6ffff 0%,#7deaff 9%,#159cff 35%,#07508e 68%,#041b35 100%);box-shadow:0 0 24px #44d9ff,0 0 70px #087cff;animation:pulse 2.8s ease-in-out infinite}
+body.listening .core{animation:pulse .65s ease-in-out infinite;background:radial-gradient(circle at 40% 35%,#fff 0%,#aaffff 12%,#28f5ff 40%,#0875c7 75%)}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.07);filter:brightness(1.3)}}
+.status{font-size:12px;letter-spacing:3px;color:var(--cyan);min-height:18px;text-align:center}
+button{border:1px solid #39cfff;background:linear-gradient(180deg,#123d5b,#09233a);color:#e9fbff;border-radius:30px;padding:15px 24px;font-size:14px;letter-spacing:1px;box-shadow:0 0 20px #168dff33;cursor:pointer}
+button:active{transform:scale(.98)}
+#mic{margin-top:18px;min-width:190px}
+#stop{margin-top:10px;background:transparent;border-color:#34566d;color:#b7d1df;padding:10px 20px;font-size:12px}
+.panel{width:100%;margin-top:27px;border:1px solid #1d5574;border-radius:14px;background:#061522bb;padding:15px;box-shadow:inset 0 0 20px #168dff12}
+.panelhead{font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:10px}
+#transcript{font-size:14px;line-height:1.5;min-height:42px;color:#dff8ff;white-space:pre-wrap}
+#reply{font-size:14px;line-height:1.5;color:#8feaff;white-space:pre-wrap;margin-top:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.tools button{font-size:11px;padding:10px 13px;letter-spacing:.5px}
+.note{font-size:11px;line-height:1.5;color:#7895a9;text-align:center;margin-top:auto;padding-top:25px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><span><i class="dot"></i>SYSTEM ONLINE</span><span>J-MOBILE / 01</span></div>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="sub">PERSONAL AI INTERFACE</div>
+  <div class="reactor" aria-label="Animated blue AI core">
+    <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div>
+  </div>
+  <div class="status" id="status">STANDBY · READY</div>
+  <button id="mic">🎙 TAP TO SPEAK</button>
+  <button id="stop">STOP VOICE</button>
+  <section class="panel">
+    <div class="panelhead">VOICE INPUT</div>
+    <div id="transcript">Your spoken words will appear here.</div>
+    <div class="panelhead" style="margin-top:15px">JARVIS RESPONSE</div>
+    <div id="reply">Good evening. JARVIS mobile interface is ready.</div>
+  </section>
+  <div class="tools">
+    <button data-command="What time is it?">TIME</button>
+    <button data-command="What is today's date?">DATE</button>
+    <button data-command="What can you do?">HELP</button>
+  </div>
+  <div class="note">Prototype v1.0 · Voice recognition requires a supported browser and microphone permission. This first version uses built-in commands; AI connection comes next.</div>
+</main>
+<script>
+const statusEl=document.getElementById('status');
+const transcriptEl=document.getElementById('transcript');
+const replyEl=document.getElementById('reply');
+const mic=document.getElementById('mic');
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null;
+function speak(text){
+  if(!('speechSynthesis' in window)){statusEl.textContent='SPEECH OUTPUT UNAVAILABLE';return;}
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang='en-IN'; utterance.rate=.94; utterance.pitch=.88;
+  utterance.onstart=()=>statusEl.textContent='JARVIS SPEAKING';
+  utterance.onend=()=>statusEl.textContent='STANDBY · READY';
+  window.speechSynthesis.speak(utterance);
+}
+function answer(text){
+  const q=text.toLowerCase(); let response;
+  if(q.includes('time')) response='The current time is '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+  else if(q.includes('date')||q.includes('today')) response='Today is '+new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  else if(q.includes('hello')||q.includes('hi jarvis')) response='Good day. JARVIS systems are online. How may I assist you?';
+  else if(q.includes('your name')||q.includes('who are you')) response='I am JARVIS Mobile, your personal assistant interface.';
+  else if(q.includes('help')||q.includes('what can you do')) response='In this prototype, I can tell you the time and date, greet you, and demonstrate voice interaction. A full AI connection is the next development step.';
+  else response='I heard you say: '+text+'. My AI brain is not connected yet. That is what we will build next.';
+  replyEl.textContent=response; speak(response);
+}
+function listen(){
+  if(!SpeechRecognition){statusEl.textContent='VOICE RECOGNITION NOT SUPPORTED';replyEl.textContent='Try opening this page in Google Chrome on Android. If it still does not work, your browser may not support speech recognition.';return;}
+  if(recognition){try{recognition.stop()}catch(e){}}
+  recognition=new SpeechRecognition();
+  recognition.lang='en-IN'; recognition.interimResults=false; recognition.maxAlternatives=1;
+  recognition.onstart=()=>{document.body.classList.add('listening');statusEl.textContent='LISTENING...';transcriptEl.textContent='Listening for your command...';};
+  recognition.onresult=e=>{const text=e.results[0][0].transcript;transcriptEl.textContent=text;answer(text);};
+  recognition.onerror=e=>{statusEl.textContent='VOICE ERROR: '+e.error.toUpperCase();document.body.classList.remove('listening');};
+  recognition.onend=()=>{document.body.classList.remove('listening');if(statusEl.textContent==='LISTENING...')statusEl.textContent='STANDBY · READY';};
+  try{recognition.start()}catch(e){statusEl.textContent='PLEASE TRY AGAIN';}
+}
+mic.addEventListener('click',listen);
+document.getElementById('stop').addEventListener('click',()=>{if(recognition)recognition.stop();window.speechSynthesis.cancel();document.body.classList.remove('listening');statusEl.textContent='STANDBY · READY';});
+document.querySelectorAll('[data-command]').forEach(b=>b.addEventListener('click',()=>{transcriptEl.textContent=b.dataset.command;answer(b.dataset.command);}));
+</script>
+</body>
+</html>
